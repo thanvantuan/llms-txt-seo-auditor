@@ -1,0 +1,54 @@
+# `llms-txt-seo-auditor`
+
+Zero-dependency Node.js CLI (`>= 20`) to audit **Technical SEO & AI-Search readiness** (`llms.txt`, Schema.org `JSON-LD`, `robots.txt` for `GPTBot`/`ClaudeBot`/`PerplexityBot`, `sitemap.xml`, HTTPS security headers, `<title>`, meta description, `<h1>`, canonical, OpenGraph) for any public website in seconds — with built-in SSRF and redirect-hop validation.
+
+> **Use online with zero installation (Miễn phí trên trình duyệt):**
+> - Web Auditor (VI): https://thanvantuan.github.io/cong-cu-chu-shop-2026/kiem-tra-seo-ai-website.html
+> - Interactive Toolkit + VietQR Full Fix-Pack (`99k`): https://radar-day-gia.radardaygia.workers.dev/#tab-audit
+
+---
+
+## Quick Start / Chạy nhanh bằng Node.js
+
+```bash
+git clone https://github.com/thanvantuan/llms-txt-seo-auditor.git
+cd llms-txt-seo-auditor
+node bin/cli.mjs example.com
+```
+
+Export starter `robots.txt`, `llms.txt`, and `schema.jsonld` templates locally:
+
+```bash
+node bin/cli.mjs yourdomain.com --write-sample
+```
+
+Output raw JSON for CI pipelines:
+
+```bash
+node bin/cli.mjs yourdomain.com --json
+```
+
+---
+
+## 10 Checks Included / 10 Tiêu Chí Kiểm Tra
+
+1. **HTTPS & Security Headers** (`Strict-Transport-Security` / `X-Content-Type-Options`)
+2. **`<title>` Length** (`20–70` chars)
+3. **Meta Description Length** (`60–170` chars)
+4. **Primary `<h1>` Structure** (`1–2` tags)
+5. **`rel="canonical"`** URL declaration
+6. **OpenGraph Tags** (`og:title` & `og:image`)
+7. **Schema.org JSON-LD** structured data block
+8. **`/robots.txt`** verifying open access for `Googlebot`, `GPTBot`, `ClaudeBot`, `PerplexityBot`
+9. **Valid `/sitemap.xml`** (`<urlset>` / `<sitemapindex>`)
+10. **AI-Search `/llms.txt`** Markdown directory readiness
+
+## Run Tests
+
+```bash
+npm test
+```
+
+## License
+
+MIT

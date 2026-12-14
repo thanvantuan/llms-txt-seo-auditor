@@ -1,0 +1,26 @@
+{
+  "name": "llms-txt-seo-auditor",
+  "version": "1.0.0",
+  "description": "Zero-dependency CLI to audit Technical SEO & AI-Search readiness (llms.txt, Schema JSON-LD, RFC 9309 robots.txt, sitemap.xml) for any public domain.",
+  "type": "module",
+  "bin": {
+    "llms-seo-audit": "./bin/cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/auditor.test.mjs"
+  },
+  "keywords": [
+    "llms-txt",
+    "seo-audit",
+    "ai-search",
+    "geo",
+    "json-ld",
+    "robots-txt",
+    "sitemap-xml",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

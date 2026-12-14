@@ -1,0 +1,199 @@
+/**
+ * Zero-dependency Technical SEO & AI-Search readiness auditor (`llms.txt`, `JSON-LD`, `robots.txt`, `sitemap.xml`).
+ */
+
+export function validatePublicAuditTarget(rawInput) {
+  const s0 = String(rawInput || "").trim();
+  if (!s0) return { ok: false, error: "Please provide a public domain or URL (e.g. example.com)." };
+  const withProto = /^https?:\/\//i.test(s0) ? s0 : `https://${s0}`;
+  if (withProto.length > 512) return { ok: false, error: "URL exceeds 512 characters." };
+  let u;
+  try {
+    u = new URL(withProto);
+  } catch {
+    return { ok: false, error: "Malformed URL (e.g. example.com)." };
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") {
+    return { ok: false, error: "Only http/https public URLs are supported." };
+  }
+  if (u.username || u.password) {
+    return { ok: false, error: "Credentials in URL are not allowed." };
+  }
+  if (u.port && u.port !== "80" && u.port !== "443") {
+    return { ok: false, error: "Only standard web ports (80/443) are allowed." };
+  }
+  const host = u.hostname.toLowerCase().replace(/\.+$/, "");
+  if (!host || !host.includes(".")) {
+    return { ok: false, error: "Invalid domain (must include a TLD such as .com or .vn)." };
+  }
+  if (
+    host === "localhost" ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".lan") ||
+    host.endsWith(".arpa") ||
+    host.endsWith(".localhost")
+  ) {
+    return { ok: false, error: "Internal hostnames are blocked." };
+  }
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(":")) {
+    return { ok: false, error: "Direct IP targets are blocked; enter a public domain." };
+  }
+  const octets = host.split(".").map((n) => (/^\d+$/.test(n) ? Number(n) : -1));
+  if (
+    octets.length === 4 &&
+    (octets[0] === 127 ||
+      octets[0] === 10 ||
+      octets[0] === 0 ||
+      (octets[0] === 192 && octets[1] === 168) ||
+      (octets[0] === 169 && octets[1] === 254) ||
+      (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31))
+  ) {
+    return { ok: false, error: "Private IPv4 ranges are blocked." };
+  }
+  const origin = `${u.protocol}//${host}`;
+  return { ok: true, hostname: host, origin, url: `${origin}${u.pathname || "/"}` };
+}
+
+export function analyzeSiteArtifacts({
+  origin,
+  hostname,
+  homeHtml = "",
+  homeHeaders = {},
+  homeStatus = 0,
+  robotsTxt = "",
+  robotsStatus = 0,
+  sitemapXml = "",
+  sitemapStatus = 0,
+  llmsTxt = "",
+  llmsStatus = 0,
+} = {}) {
+  const html = String(homeHtml || "");
+  const hdrs = {};
+  for (const [k, v] of Object.entries(homeHeaders || {})) {
+    hdrs[String(k).toLowerCase()] = String(v || "");
+  }
+
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const titleText = titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim() : "";
+
+  const descMatch =
+    html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']*)["'][^>]*>/i) ||
+    html.match(/<meta[^>]*content=["']([^"']*)["'][^>]*name=["']description["'][^>]*>/i);
+  const descText = descMatch ? descMatch[1].replace(/\s+/g, " ").trim() : "";
+
+  const h1Matches = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
+  const h1Text = h1Matches[0] ? h1Matches[0][1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "";
+
+  const hasCanonical = /<link[^>]*rel=["'][^"']*canonical[^"']*["'][^>]*href=["'][^"']+["']/i.test(html);
+  const hasOgTitle = /<meta[^>]*property=["']og:title["'][^>]*content=["'][^"']+["']/i.test(html);
+  const hasOgImage = /<meta[^>]*property=["']og:image["'][^>]*content=["'][^"']+["']/i.test(html);
+  const hasJsonLd = /<script[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/i.test(html);
+
+  const robotsLower = String(robotsTxt || "").toLowerCase();
+  const blocksAiBlanket =
+    /user-agent:\s*(\*|gptbot|claudebot|perplexitybot|googlebot)\s*[\r\n]+\s*disallow:\s*\/\s*$/im.test(robotsLower);
+  const robotsOk = robotsStatus === 200 && String(robotsTxt || "").trim().length >= 10 && !blocksAiBlanket;
+  const sitemapOk =
+    sitemapStatus === 200 && (/<urlset\b/i.test(String(sitemapXml || "")) || /<sitemapindex\b/i.test(String(sitemapXml || "")));
+  const llmsOk = llmsStatus === 200 && String(llmsTxt || "").trim().length >= 40;
+  const isHttps = String(origin || "").startsWith("https://");
+  const hasSecHdr = Boolean(hdrs["strict-transport-security"] || hdrs["x-content-type-options"]);
+
+  const checks = [
+    { id: "https_security", label: "HTTPS & Security Headers", pass: homeStatus >= 200 && homeStatus < 400 && isHttps && hasSecHdr, detail: isHttps ? (hasSecHdr ? `HTTPS (${homeStatus}) + security header` : `HTTPS (${homeStatus}), missing HSTS/X-Content-Type-Options`) : "Not HTTPS or failed" },
+    { id: "title_tag", label: "<title> Tag (20–70 chars)", pass: titleText.length >= 20 && titleText.length <= 70, detail: titleText ? `${titleText.length} chars` : "Missing <title>" },
+    { id: "meta_description", label: "Meta Description (60–170 chars)", pass: descText.length >= 60 && descText.length <= 170, detail: descText ? `${descText.length} chars` : "Missing meta description" },
+    { id: "h1_heading", label: "Primary <h1> Heading (1–2)", pass: h1Matches.length >= 1 && h1Matches.length <= 2, detail: `Found ${h1Matches.length} <h1>` },
+    { id: "canonical_url", label: "Canonical <link>", pass: hasCanonical, detail: hasCanonical ? "Present" : "Missing canonical" },
+    { id: "open_graph", label: "OpenGraph (og:title & og:image)", pass: hasOgTitle && hasOgImage, detail: hasOgTitle && hasOgImage ? "Complete" : "Missing og:title or og:image" },
+    { id: "json_ld_schema", label: "Schema.org JSON-LD", pass: hasJsonLd, detail: hasJsonLd ? "Present" : "Missing JSON-LD" },
+    { id: "robots_ai_crawlers", label: "robots.txt Allows Google & AI Bots", pass: robotsOk, detail: robotsOk ? "Valid & open" : (blocksAiBlanket ? "Blanket Disallow detected" : `HTTP ${robotsStatus || 0}`) },
+    { id: "sitemap_xml", label: "Valid /sitemap.xml", pass: sitemapOk, detail: sitemapOk ? "Valid XML" : `HTTP ${sitemapStatus || 0}` },
+    { id: "llms_txt", label: "AI-Search /llms.txt", pass: llmsOk, detail: llmsOk ? "Present (>= 40 chars)" : `HTTP ${llmsStatus || 0}` },
+  ];
+
+  const passedCount = checks.filter((c) => c.pass).length;
+  const score = passedCount * 10;
+  const grade = score >= 90 ? "A" : score >= 70 ? "B" : score >= 50 ? "C" : "D";
+  const siteLabel = titleText || h1Text || hostname;
+  const siteDesc = descText || `Official website of ${siteLabel} at ${origin}.`;
+
+  const previewFixes = {
+    llmsTxt: `# ${siteLabel}\n\n> ${siteDesc}\n\n## Core URLs\n- Home: ${origin}/\n- Sitemap: ${origin}/sitemap.xml\n`,
+    robotsTxt: `User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`,
+    jsonLd: JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: siteLabel, url: `${origin}/`, description: siteDesc }, null, 2),
+  };
+
+  return { ok: true, hostname, origin, homeStatus, score, grade, passedCount, failedCount: checks.length - passedCount, siteTitle: titleText, checks, previewFixes };
+}
+
+export async function runLiveSiteAudit(rawUrl, { fetchImpl = fetch, timeoutMs = 5500 } = {}) {
+  const target = validatePublicAuditTarget(rawUrl);
+  if (!target.ok) return target;
+
+  async function pullText(startUrl, maxLen) {
+    let currentUrl = startUrl;
+    for (let hop = 0; hop <= 3; hop += 1) {
+      try {
+        const res = await fetchImpl(currentUrl, {
+          method: "GET",
+          redirect: "manual",
+          headers: { "user-agent": "LlmsTxtSeoAuditor/1.0 (+https://github.com/thanvantuan/llms-txt-seo-auditor)" },
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (res.status >= 300 && res.status < 400) {
+          const loc = res.headers && typeof res.headers.get === "function" ? res.headers.get("location") : "";
+          if (!loc) return { status: res.status, headers: {}, text: "" };
+          let resolved = "";
+          try {
+            resolved = new URL(loc, currentUrl).toString();
+          } catch {
+            return { status: 0, blockedRedirect: true, headers: {}, text: "", error: "Blocked invalid redirect URL." };
+          }
+          const check = validatePublicAuditTarget(resolved);
+          if (!check.ok) {
+            return { status: 0, blockedRedirect: true, headers: {}, text: "", error: "Blocked unsafe redirect target." };
+          }
+          currentUrl = resolved;
+          continue;
+        }
+        const headersObj = {};
+        if (res.headers && typeof res.headers.forEach === "function") {
+          res.headers.forEach((v, k) => {
+            headersObj[k] = v;
+          });
+        }
+        const txt = await res.text();
+        return { status: res.status, headers: headersObj, text: String(txt || "").slice(0, maxLen) };
+      } catch (err) {
+        return { status: 0, headers: {}, text: "", error: err && err.message ? err.message : "fetch failed" };
+      }
+    }
+    return { status: 0, headers: {}, text: "", error: "Too many redirects (>3)." };
+  }
+
+  const [home, robots, sitemap, llms] = await Promise.all([
+    pullText(`${target.origin}/`, 200000),
+    pullText(`${target.origin}/robots.txt`, 24000),
+    pullText(`${target.origin}/sitemap.xml`, 48000),
+    pullText(`${target.origin}/llms.txt`, 24000),
+  ]);
+
+  if (home.blockedRedirect) return { ok: false, error: home.error };
+  if (!home.status) return { ok: false, error: `Could not reach ${target.origin} (${home.error || "timeout"}).` };
+
+  return analyzeSiteArtifacts({
+    origin: target.origin,
+    hostname: target.hostname,
+    homeHtml: home.text,
+    homeHeaders: home.headers,
+    homeStatus: home.status,
+    robotsTxt: robots.text,
+    robotsStatus: robots.status,
+    sitemapXml: sitemap.text,
+    sitemapStatus: sitemap.status,
+    llmsTxt: llms.text,
+    llmsStatus: llms.status,
+  });
+}
