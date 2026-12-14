@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.thanvantuan/hai-dang-radar-mcp",
+  "title": "Hai Dang Technical SEO (/llms.txt) & E-Commerce Profit MCP",
+  "description": "Audit 10 Technical SEO & AI-Search signals (/llms.txt, JSON-LD, robots.txt, sitemap.xml) with SSRF protection and calculate exact e-commerce net profit & break-even price via Streamable HTTP.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/thanvantuan/llms-txt-seo-auditor",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://radar-day-gia.radardaygia.workers.dev/mcp"
+    }
+  ]
+}
