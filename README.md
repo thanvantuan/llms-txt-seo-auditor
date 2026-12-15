@@ -5,6 +5,7 @@ Zero-dependency Node.js CLI (`>= 20`) to audit **Technical SEO & AI-Search readi
 > **Use online with zero installation (Miễn phí trên trình duyệt):**
 > - Web Auditor (VI): https://thanvantuan.github.io/cong-cu-chu-shop-2026/kiem-tra-seo-ai-website.html
 > - Interactive Toolkit + VietQR Full Fix-Pack (`99k`): https://radar-day-gia.radardaygia.workers.dev/#tab-audit
+> - Agency 5-File Fix-Pack CLI + Web Unlock (`$9 USD` on Gumroad): https://hd58devtools.gumroad.com/l/eyudjc
 > - Write-up on DEV.to: https://dev.to/thang_lai_7aa7acb63f4fc84/i-built-a-zero-dependency-nodejs-cli-browser-tool-to-audit-llmstxt-technical-seo-in-3-seconds-31b
 
 ---
