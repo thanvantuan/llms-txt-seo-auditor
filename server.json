@@ -1,9 +1,10 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.thanvantuan/hai-dang-radar-mcp",
-  "title": "Hai Dang Technical SEO (/llms.txt) & E-Commerce Profit MCP",
-  "description": "Audit 10 SEO & AI-Search (/llms.txt, JSON-LD) signals and calculate e-commerce profit via MCP.",
+  "name": "io.github.thanvantuan/vn-seller-nd117-xml-mcp",
+  "title": "Vietnam E-Invoice XML & E-Commerce ND 117 Settlement MCP",
+  "description": "Stateless toolset to audit Vietnam Shopee/TikTok settlement CSVs under ND 117/2025 and estimate SKU break-even pricing.",
   "version": "1.0.0",
+  "websiteUrl": "https://github.com/thanvantuan/llms-txt-seo-auditor",
   "repository": {
     "url": "https://github.com/thanvantuan/llms-txt-seo-auditor",
     "source": "github"
