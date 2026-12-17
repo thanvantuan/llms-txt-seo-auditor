@@ -20,4 +20,4 @@ Zero-dependency Technical SEO & AI-Search readiness skill for AI agents and web 
   node bin/cli.mjs example.com --write-sample
   ```
 - **Free Browser Auditor:** https://thanvantuan.github.io/cong-cu-chu-shop-2026/kiem-tra-seo-ai-website.html
-- **Batch Agency Kit (multi-domain CSV + 5-file bundles):** https://ozvietnam.gumroad.com/l/eyudjc
+- **Batch Agency Kit (multi-domain CSV + 5-file bundles):** https://hd58devtools.gumroad.com/l/eyudjc
