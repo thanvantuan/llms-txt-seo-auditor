@@ -10,6 +10,42 @@ Zero-dependency Node.js CLI (`>= 20`) to audit **Technical SEO & AI-Search readi
 
 ---
 
+## Run Instantly Without Cloning (`npx`)
+
+```bash
+npx github:thanvantuan/llms-txt-seo-auditor example.com
+```
+
+---
+
+## Remote MCP Server (`6` Stateless Tools — Cursor / Claude Desktop / Windsurf)
+
+Connect directly to the zero-install stateless Streamable HTTP MCP endpoint:
+
+```json
+{
+  "mcpServers": {
+    "vn-seller-nd117-xml-mcp": {
+      "url": "https://radar-day-gia.radardaygia.workers.dev/mcp"
+    }
+  }
+}
+```
+
+Included tools:
+- `audit_website_seo_ai`
+- `calculate_marketplace_net_profit`
+- `reconcile_shopee_nd117_csv`
+- `estimate_sku_nd117_break_even`
+- `check_einvoice_xml_summary`
+- `get_upgrade_checkout_urls`
+
+Upgrade packs (`$9 USD` on Gumroad):
+- VN E-Invoice XML Pro (`500 XML` batch merge & ND 117 cross-check): https://hd58devtools.gumroad.com/l/vn-einvoice-xml-pro
+- Agency 5-File SEO & AI-Search Fix-Pack (`robots.txt` / `llms.txt` / JSON-LD / `sitemap.xml`): https://hd58devtools.gumroad.com/l/eyudjc
+
+---
+
 ## Quick Start / Chạy nhanh bằng Node.js
 
 ```bash
