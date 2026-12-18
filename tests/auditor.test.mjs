@@ -115,3 +115,56 @@ test("rejects SPA Soft-200 HTML fallbacks on /llms.txt & /robots.txt and resolve
   assert.equal(probedUrls.includes("https://example.github.io/my-repo/docs/llms.txt"), false);
   assert.equal(probedUrls.includes("https://example.github.io/my-repo/llms.txt"), true);
 });
+
+test("rejects text/html Content-Type and plain-text 404 sentences without /llms.txt grammar", () => {
+  const baseHome =
+    '<!doctype html><html><head><title>Storefront AI Readiness Auditor Test Page</title><meta name="description" content="Testing Content-Type text/html early rejection and llms.txt Markdown heading grammar rules."><link rel="canonical" href="https://store.example.com/"><meta property="og:title" content="Store"><meta property="og:image" content="https://store.example.com/og.png"><script type="application/ld+json">{}</script></head><body><h1>Store</h1></body></html>';
+
+  const rHtmlHeader = analyzeSiteArtifacts({
+    origin: "https://store.example.com",
+    hostname: "store.example.com",
+    homeHtml: baseHome,
+    homeHeaders: { "strict-transport-security": "max-age=31536000" },
+    homeStatus: 200,
+    robotsTxt: "User-agent: *\nAllow: /\n",
+    robotsStatus: 200,
+    sitemapXml: "<urlset></urlset>",
+    sitemapStatus: 200,
+    llmsTxt: "# Looks like markdown but served as text/html error page",
+    llmsStatus: 200,
+    llmsHeaders: { "content-type": "text/html; charset=utf-8" },
+  });
+  assert.equal(rHtmlHeader.checks.find((c) => c.id === "llms_txt").pass, false);
+
+  const rPlain404 = analyzeSiteArtifacts({
+    origin: "https://store.example.com",
+    hostname: "store.example.com",
+    homeHtml: baseHome,
+    homeHeaders: { "strict-transport-security": "max-age=31536000" },
+    homeStatus: 200,
+    robotsTxt: "User-agent: *\nAllow: /\n",
+    robotsStatus: 200,
+    sitemapXml: "<urlset></urlset>",
+    sitemapStatus: 200,
+    llmsTxt: "404 Not Found: The requested resource /llms.txt does not exist on this server.",
+    llmsStatus: 200,
+    llmsHeaders: { "content-type": "text/plain" },
+  });
+  assert.equal(rPlain404.checks.find((c) => c.id === "llms_txt").pass, false);
+
+  const rValid = analyzeSiteArtifacts({
+    origin: "https://store.example.com",
+    hostname: "store.example.com",
+    homeHtml: baseHome,
+    homeHeaders: { "strict-transport-security": "max-age=31536000" },
+    homeStatus: 200,
+    robotsTxt: "User-agent: *\nAllow: /\n",
+    robotsStatus: 200,
+    sitemapXml: "<urlset></urlset>",
+    sitemapStatus: 200,
+    llmsTxt: "# Store\n\n> Official product catalog and docs summary.",
+    llmsStatus: 200,
+    llmsHeaders: { "content-type": "application/octet-stream" },
+  });
+  assert.equal(rValid.score, 100);
+});

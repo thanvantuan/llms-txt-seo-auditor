@@ -63,16 +63,25 @@ export function analyzeSiteArtifacts({
   homeStatus = 0,
   robotsTxt = "",
   robotsStatus = 0,
+  robotsHeaders = {},
   sitemapXml = "",
   sitemapStatus = 0,
   llmsTxt = "",
   llmsStatus = 0,
+  llmsHeaders = {},
 } = {}) {
   const html = String(homeHtml || "");
-  const hdrs = {};
-  for (const [k, v] of Object.entries(homeHeaders || {})) {
-    hdrs[String(k).toLowerCase()] = String(v || "");
-  }
+  const normalizeHeaders = (hdrIn) => {
+    const out = {};
+    for (const [k, v] of Object.entries(hdrIn || {})) {
+      out[String(k).toLowerCase()] = String(v || "");
+    }
+    return out;
+  };
+  const hdrs = normalizeHeaders(homeHeaders);
+  const rHdrs = normalizeHeaders(robotsHeaders);
+  const lHdrs = normalizeHeaders(llmsHeaders);
+  const isHtmlContentType = (h) => /^\s*(text\/html|application\/xhtml\+xml)\b/i.test(String(h["content-type"] || ""));
 
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const titleText = titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim() : "";
@@ -95,7 +104,7 @@ export function analyzeSiteArtifacts({
     const s = String(t || "").trim();
     return /^(<!doctype\s+html|<html\b|<head\b|<body\b)/i.test(s) || /<\/html>\s*$/i.test(s);
   };
-  const robotsHtmlFallback = robotsStatus === 200 && isHtmlFallback(robotsTxt);
+  const robotsHtmlFallback = robotsStatus === 200 && (isHtmlFallback(robotsTxt) || isHtmlContentType(rHdrs));
   const robotsHasDirectives = /(user-agent|allow|disallow|sitemap)\s*:/i.test(String(robotsTxt || ""));
   const blocksAiBlanket =
     /user-agent:\s*(\*|gptbot|claudebot|perplexitybot|googlebot)\s*[\r\n]+\s*disallow:\s*\/\s*$/im.test(robotsLower);
@@ -107,8 +116,10 @@ export function analyzeSiteArtifacts({
     !blocksAiBlanket;
   const sitemapOk =
     sitemapStatus === 200 && (/<urlset\b/i.test(String(sitemapXml || "")) || /<sitemapindex\b/i.test(String(sitemapXml || "")));
-  const llmsHtmlFallback = llmsStatus === 200 && isHtmlFallback(llmsTxt);
-  const llmsOk = llmsStatus === 200 && String(llmsTxt || "").trim().length >= 40 && !llmsHtmlFallback;
+  const llmsStr = String(llmsTxt || "").trim();
+  const hasLlmsGrammar = /^\s*#\s+\S+/m.test(llmsStr) || /\[[^\]]+\]\(https?:\/\//i.test(llmsStr);
+  const llmsHtmlFallback = llmsStatus === 200 && (isHtmlFallback(llmsTxt) || isHtmlContentType(lHdrs));
+  const llmsOk = llmsStatus === 200 && llmsStr.length >= 40 && !llmsHtmlFallback && hasLlmsGrammar;
   const isHttps = String(origin || "").startsWith("https://");
   const hasSecHdr = Boolean(hdrs["strict-transport-security"] || hdrs["x-content-type-options"]);
 
@@ -122,7 +133,7 @@ export function analyzeSiteArtifacts({
     { id: "json_ld_schema", label: "Schema.org JSON-LD", pass: hasJsonLd, detail: hasJsonLd ? "Present" : "Missing JSON-LD" },
     { id: "robots_ai_crawlers", label: "robots.txt Allows Google & AI Bots", pass: robotsOk, detail: robotsOk ? "Valid & open" : (robotsHtmlFallback ? "Soft-200 HTML SPA fallback (not robots.txt)" : (blocksAiBlanket ? "Blanket Disallow detected" : `HTTP ${robotsStatus || 0}`)) },
     { id: "sitemap_xml", label: "Valid /sitemap.xml", pass: sitemapOk, detail: sitemapOk ? "Valid XML" : `HTTP ${sitemapStatus || 0}` },
-    { id: "llms_txt", label: "AI-Search /llms.txt", pass: llmsOk, detail: llmsOk ? "Present (>= 40 chars)" : (llmsHtmlFallback ? "Soft-200 HTML SPA fallback (missing Markdown /llms.txt)" : `HTTP ${llmsStatus || 0}`) },
+    { id: "llms_txt", label: "AI-Search /llms.txt", pass: llmsOk, detail: llmsOk ? "Present (>= 40 chars)" : (llmsHtmlFallback ? "Soft-200 HTML SPA fallback (missing Markdown /llms.txt)" : (llmsStatus === 200 ? "Present HTTP 200 but missing Markdown heading or links" : `HTTP ${llmsStatus || 0}`)) },
   ];
 
   const passedCount = checks.filter((c) => c.pass).length;
@@ -189,11 +200,16 @@ export async function runLiveSiteAudit(rawUrl, { fetchImpl = fetch, timeoutMs = 
     const s = String(t || "").trim();
     return /^(<!doctype\s+html|<html\b|<head\b|<body\b)/i.test(s) || /<\/html>\s*$/i.test(s);
   };
-  const robotsValidator = (t) =>
+  const isHtmlContentType = (hdrs) => /^\s*(text\/html|application\/xhtml\+xml)\b/i.test(String(hdrs?.["content-type"] || ""));
+  const robotsValidator = (t, hdrs) =>
     String(t || "").trim().length >= 10 &&
     !isHtmlSoftFallback(t) &&
+    !isHtmlContentType(hdrs) &&
     /(user-agent|allow|disallow|sitemap)\s*:/i.test(String(t || ""));
-  const llmsValidator = (t) => String(t || "").trim().length >= 40 && !isHtmlSoftFallback(t);
+  const llmsValidator = (t, hdrs) => {
+    const s = String(t || "").trim();
+    return s.length >= 40 && !isHtmlSoftFallback(s) && !isHtmlContentType(hdrs) && (/^\s*#\s+\S+/m.test(s) || /\[[^\]]+\]\(https?:\/\//i.test(s));
+  };
   const sitemapValidator = (t) => /<(urlset|sitemapindex)\b/i.test(String(t || ""));
 
   const pathname = new URL(target.url).pathname || "/";
@@ -207,9 +223,9 @@ export async function runLiveSiteAudit(rawUrl, { fetchImpl = fetch, timeoutMs = 
   ]);
 
   let robots = originRobots;
-  if (firstSegment && isKnownProjectHost && !(robots.status === 200 && robotsValidator(robots.text))) {
+  if (firstSegment && isKnownProjectHost && !(robots.status === 200 && robotsValidator(robots.text, robots.headers))) {
     const subRobots = await pullText(`${target.origin}${firstSegment}/robots.txt`, 24000);
-    if (subRobots.status === 200 && robotsValidator(subRobots.text)) robots = subRobots;
+    if (subRobots.status === 200 && robotsValidator(subRobots.text, subRobots.headers)) robots = subRobots;
   }
 
   const escapedPrefix = `${target.origin}${firstSegment}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -221,10 +237,10 @@ export async function runLiveSiteAudit(rawUrl, { fetchImpl = fetch, timeoutMs = 
   async function pullArtifact(fileName, maxLen, validator) {
     const primary = await pullText(`${target.origin}/${fileName}`, maxLen);
     if (!allowSubpathFallback) return primary;
-    const primaryOk = primary.status === 200 && (!validator || validator(primary.text));
+    const primaryOk = primary.status === 200 && (!validator || validator(primary.text, primary.headers));
     if (primaryOk) return primary;
     const sub = await pullText(`${target.origin}${firstSegment}/${fileName}`, maxLen);
-    const subOk = sub.status === 200 && (!validator || validator(sub.text));
+    const subOk = sub.status === 200 && (!validator || validator(sub.text, sub.headers));
     if (subOk) return sub;
     return primary;
   }
@@ -245,9 +261,11 @@ export async function runLiveSiteAudit(rawUrl, { fetchImpl = fetch, timeoutMs = 
     homeStatus: home.status,
     robotsTxt: robots.text,
     robotsStatus: robots.status,
+    robotsHeaders: robots.headers,
     sitemapXml: sitemap.text,
     sitemapStatus: sitemap.status,
     llmsTxt: llms.text,
     llmsStatus: llms.status,
+    llmsHeaders: llms.headers,
   });
 }
