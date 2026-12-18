@@ -20,6 +20,8 @@ npx github:thanvantuan/llms-txt-seo-auditor example.com
 
 ## Remote MCP Server (`6` Stateless Tools — Cursor / Claude Desktop / Windsurf)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-thanvantuan-llms-txt-seo-auditor-bc60d94c/badge.svg)](https://www.tensorblock.co/mcp/servers/github-thanvantuan-llms-txt-seo-auditor-bc60d94c)
+
 [![vn-seller-nd117-xml-mcp MCP server](https://glama.ai/mcp/servers/thanvantuan/llms-txt-seo-auditor/badges/score.svg)](https://glama.ai/mcp/servers/thanvantuan/llms-txt-seo-auditor)
 
 ### Try Online on Glama & MCP Inspector
