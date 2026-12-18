@@ -173,11 +173,25 @@ export async function runLiveSiteAudit(rawUrl, { fetchImpl = fetch, timeoutMs = 
     return { status: 0, headers: {}, text: "", error: "Too many redirects (>3)." };
   }
 
+  const p = new URL(target.url).pathname || "/";
+  const subpathDir = p === "/" ? "" : (p.endsWith("/") ? p.slice(0, -1) : p.replace(/\/[^/]*$/, ""));
+
+  async function pullArtifact(fileName, maxLen, validator) {
+    const primary = await pullText(`${target.origin}/${fileName}`, maxLen);
+    if (!subpathDir) return primary;
+    const primaryOk = primary.status === 200 && (!validator || validator(primary.text));
+    if (primaryOk) return primary;
+    const sub = await pullText(`${target.origin}${subpathDir}/${fileName}`, maxLen);
+    const subOk = sub.status === 200 && (!validator || validator(sub.text));
+    if (subOk || (primary.status !== 200 && sub.status === 200)) return sub;
+    return primary;
+  }
+
   const [home, robots, sitemap, llms] = await Promise.all([
-    pullText(`${target.origin}/`, 200000),
-    pullText(`${target.origin}/robots.txt`, 24000),
-    pullText(`${target.origin}/sitemap.xml`, 48000),
-    pullText(`${target.origin}/llms.txt`, 24000),
+    pullText(target.url, 200000),
+    pullArtifact("robots.txt", 24000, (t) => String(t || "").trim().length >= 10),
+    pullArtifact("sitemap.xml", 48000, (t) => /<(urlset|sitemapindex)\b/i.test(String(t || ""))),
+    pullArtifact("llms.txt", 24000, (t) => String(t || "").trim().length >= 40),
   ]);
 
   if (home.blockedRedirect) return { ok: false, error: home.error };

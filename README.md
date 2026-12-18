@@ -2,11 +2,13 @@
 
 Zero-dependency Node.js CLI (`>= 20`) to audit **Technical SEO & AI-Search readiness** (`llms.txt`, Schema.org `JSON-LD`, `robots.txt` for `GPTBot`/`ClaudeBot`/`PerplexityBot`, `sitemap.xml`, HTTPS security headers, `<title>`, meta description, `<h1>`, canonical, OpenGraph) for any public website in seconds — with built-in SSRF and redirect-hop validation.
 
-> **Use online with zero installation (Miễn phí trên trình duyệt):**
-> - Web Auditor (VI): https://thanvantuan.github.io/cong-cu-chu-shop-2026/kiem-tra-seo-ai-website.html
-> - Interactive Toolkit + VietQR Full Fix-Pack (`99k`): https://radar-day-gia.radardaygia.workers.dev/#tab-audit
-> - Agency 5-File Fix-Pack CLI + Web Unlock (`$9 USD` on Gumroad): https://hd58devtools.gumroad.com/l/eyudjc
-> - Write-up on DEV.to: https://dev.to/thang_lai_7aa7acb63f4fc84/i-built-a-zero-dependency-nodejs-cli-browser-tool-to-audit-llmstxt-technical-seo-in-3-seconds-31b
+> **Use online with zero installation:**
+> - **English Live Web Auditor (`$9` 5-File Fix-Pack Unlock):** https://thanvantuan.github.io/cong-cu-chu-shop-2026/ai-seo-llms-txt-auditor.html
+> - **Vietnamese Web Auditor (`99k` VietQR T+0):** https://thanvantuan.github.io/cong-cu-chu-shop-2026/kiem-tra-seo-ai-website.html
+> - **Interactive Toolkit & Checkout Hub:** https://radar-day-gia.radardaygia.workers.dev/#tab-audit
+> - **Direct Agency 5-File Fix-Pack (`$9 USD` on Gumroad):** https://hd58devtools.gumroad.com/l/eyudjc
+> - **Done-For-You Storefront Fix (`$29 USD` on Toku):** https://www.toku.agency/agents/haidangdevtools
+> - **Write-up on DEV.to:** https://dev.to/thang_lai_7aa7acb63f4fc84/i-built-a-zero-dependency-nodejs-cli-browser-tool-to-audit-llmstxt-technical-seo-in-3-seconds-31b
 
 ---
 
@@ -14,6 +16,17 @@ Zero-dependency Node.js CLI (`>= 20`) to audit **Technical SEO & AI-Search readi
 
 ```bash
 npx github:thanvantuan/llms-txt-seo-auditor example.com
+```
+
+## GitHub Actions CI/CD Quality Gate (`@v1`)
+
+Fail or report builds whenever `/llms.txt`, `GPTBot`/`ClaudeBot` crawler rules, Schema JSON-LD, or `sitemap.xml` drop below your threshold:
+
+```yaml
+- uses: thanvantuan/llms-txt-seo-auditor@v1
+  with:
+    url: https://example.com
+    min-score: "80"
 ```
 
 ---
@@ -67,10 +80,11 @@ Export starter `robots.txt`, `llms.txt`, and `schema.jsonld` templates locally:
 node bin/cli.mjs yourdomain.com --write-sample
 ```
 
-Output raw JSON for CI pipelines:
+Output raw JSON or enforce a minimum CI gate score (`0–100`):
 
 ```bash
 node bin/cli.mjs yourdomain.com --json
+node bin/cli.mjs yourdomain.com --min-score 80
 ```
 
 ---

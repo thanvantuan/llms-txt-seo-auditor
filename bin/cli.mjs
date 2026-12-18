@@ -4,12 +4,26 @@ import path from "node:path";
 import { runLiveSiteAudit } from "../src/auditor.mjs";
 
 const args = process.argv.slice(2);
-const url = args.find((a) => !a.startsWith("-")) || "";
+let minScore = 0;
+const positional = [];
+for (let i = 0; i < args.length; i += 1) {
+  const a = args[i];
+  if (a.startsWith("--min-score=")) {
+    minScore = Number(a.slice("--min-score=".length)) || 0;
+  } else if (a === "--min-score") {
+    minScore = Number(args[i + 1]) || 0;
+    i += 1;
+  } else if (!a.startsWith("-")) {
+    positional.push(a);
+  }
+}
+
+const url = positional[0] || "";
 const asJson = args.includes("--json");
 const writeSample = args.includes("--write-sample");
 
 if (!url) {
-  console.error("Usage: llms-seo-audit <domain-or-url> [--json] [--write-sample]");
+  console.error("Usage: llms-seo-audit <domain-or-url> [--json] [--write-sample] [--min-score <0-100>]");
   process.exit(1);
 }
 
@@ -34,5 +48,12 @@ if (asJson) {
   for (const c of res.checks) {
     console.log(`${c.pass ? "[PASS]" : "[FAIL]"} ${c.label}: ${c.detail}`);
   }
-  console.log(`\nOnline Web Tool (0d): https://thanvantuan.github.io/cong-cu-chu-shop-2026/kiem-tra-seo-ai-website.html`);
+  console.log(`\nWeb Auditor & $9 5-File Fix-Pack: https://thanvantuan.github.io/cong-cu-chu-shop-2026/ai-seo-llms-txt-auditor.html`);
+}
+
+if (minScore > 0 && res.score < minScore) {
+  if (!asJson) {
+    console.error(`\n[CI GATE FAILED] Score ${res.score}/100 is below --min-score ${minScore}.`);
+  }
+  process.exit(1);
 }

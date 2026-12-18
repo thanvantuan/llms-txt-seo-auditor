@@ -1,0 +1,67 @@
+name: "LLMs.txt & Technical SEO AI Readiness Gate"
+description: "Zero-dependency 10-point CI audit for /llms.txt, AI crawlers (GPTBot/ClaudeBot), Schema JSON-LD & sitemap.xml."
+branding:
+  icon: "search"
+  color: "green"
+inputs:
+  url:
+    description: "Public URL or domain to audit (e.g. https://example.com)"
+    required: true
+  min-score:
+    description: "Minimum passing score from 0 to 100 (default 0: report scorecard only)"
+    required: false
+    default: "0"
+outputs:
+  score:
+    description: "Numeric audit score (0-100)"
+    value: ${{ steps.audit.outputs.score }}
+  grade:
+    description: "Letter grade (A-D)"
+    value: ${{ steps.audit.outputs.grade }}
+  passed-count:
+    description: "Number of passing checks out of 10"
+    value: ${{ steps.audit.outputs.passed-count }}
+  failed-count:
+    description: "Number of failing checks out of 10"
+    value: ${{ steps.audit.outputs.failed-count }}
+runs:
+  using: "composite"
+  steps:
+    - name: Run LLMs.txt & Technical SEO Audit
+      id: audit
+      shell: bash
+      run: |
+        set -euo pipefail
+        OUT_FILE="$(mktemp)"
+        if ! node "${{ github.action_path }}/bin/cli.mjs" "${{ inputs.url }}" --json > "$OUT_FILE"; then
+          cat "$OUT_FILE" >&2 || true
+          exit 1
+        fi
+        node -e '
+          const fs = require("fs");
+          const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+          const minScore = Number(process.argv[2] || "0") || 0;
+          const ghOut = process.env.GITHUB_OUTPUT;
+          if (ghOut) {
+            fs.appendFileSync(ghOut, `score=${data.score}\ngrade=${data.grade}\npassed-count=${data.passedCount}\nfailed-count=${data.failedCount}\n`);
+          }
+          const lines = [
+            `## LLMs.txt & Technical SEO Scorecard — ${data.origin}`,
+            `**Score:** \`${data.score}/100\` (Grade **${data.grade}**) · Passed **${data.passedCount}/10**`,
+            "",
+            "| Status | Check | Detail |",
+            "|---|---|---|",
+            ...data.checks.map((c) => `| ${c.pass ? "PASS" : "FAIL"} | ${c.label} | ${String(c.detail || "").replace(/\|/g, "\\|")} |`),
+          ];
+          if (data.score < 100) {
+            lines.push("", `> Fix missing files automatically: [Free Live Web Auditor](https://thanvantuan.github.io/cong-cu-chu-shop-2026/ai-seo-llms-txt-auditor.html?url=${encodeURIComponent(data.hostname)}) · [Download Complete 5-File Fix-Pack ($9)](https://hd58devtools.gumroad.com/l/eyudjc)`);
+          }
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+          }
+          console.log(lines.join("\n"));
+          if (minScore > 0 && data.score < minScore) {
+            console.error(`CI gate failed: score ${data.score} < min-score ${minScore}`);
+            process.exit(1);
+          }
+        ' "$OUT_FILE" "${{ inputs.min-score }}"

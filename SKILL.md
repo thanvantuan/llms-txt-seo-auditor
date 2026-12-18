@@ -22,9 +22,11 @@ Zero-dependency Technical SEO, AI-Search readiness & Vietnam e-commerce ND 117/2
   npx github:thanvantuan/llms-txt-seo-auditor example.com
   ```
 - **Free Browser Tools (0-server-upload RAM processing):**
-  - Technical SEO & AI-Search Auditor: https://thanvantuan.github.io/cong-cu-chu-shop-2026/kiem-tra-seo-ai-website.html
+  - English AI-Search & Technical SEO Auditor ($9 Fix-Pack Unlock): https://thanvantuan.github.io/cong-cu-chu-shop-2026/ai-seo-llms-txt-auditor.html
+  - Vietnamese Technical SEO & AI-Search Auditor (99k VietQR): https://thanvantuan.github.io/cong-cu-chu-shop-2026/kiem-tra-seo-ai-website.html
   - Vietnam E-Invoice XML/ZIP Merger (`NĐ 70`): https://thanvantuan.github.io/cong-cu-chu-shop-2026/gop-hoa-don-dien-tu-xml-sang-excel.html
   - Shopee/TikTok Margin & ND 117 Tax Scanner: https://thanvantuan.github.io/cong-cu-chu-shop-2026/tinh-phi-san-shopee-2026.html
+- **GitHub Action CI/CD Gate:** `uses: thanvantuan/llms-txt-seo-auditor@v1` with `url` and optional `min-score` (`0`–`100`).
 - **Pro Packs (`$9 USD` on Gumroad):**
   - Agency 5-File SEO & AI-Search Fix-Pack: https://hd58devtools.gumroad.com/l/eyudjc
   - VN E-Invoice XML Pro (`500 XML` batch merge): https://hd58devtools.gumroad.com/l/vn-einvoice-xml-pro
