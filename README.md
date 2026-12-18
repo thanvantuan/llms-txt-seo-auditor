@@ -1,5 +1,7 @@
 # `llms-txt-seo-auditor`
 
+[![Listed on MCPMails Open Directory](https://mcpmails.com/directory/badge/llms-txt-seo-auditor.svg)](https://mcpmails.com/directory/llms-txt-seo-auditor)
+
 Zero-dependency Node.js CLI (`>= 20`) to audit **Technical SEO & AI-Search readiness** (`llms.txt`, Schema.org `JSON-LD`, `robots.txt` for `GPTBot`/`ClaudeBot`/`PerplexityBot`, `sitemap.xml`, HTTPS security headers, `<title>`, meta description, `<h1>`, canonical, OpenGraph) for any public website in seconds — with built-in SSRF and redirect-hop validation.
 
 > **Use online with zero installation:**
