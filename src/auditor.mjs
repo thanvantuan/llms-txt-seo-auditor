@@ -91,12 +91,24 @@ export function analyzeSiteArtifacts({
   const hasJsonLd = /<script[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/i.test(html);
 
   const robotsLower = String(robotsTxt || "").toLowerCase();
+  const isHtmlFallback = (t) => {
+    const s = String(t || "").trim();
+    return /^(<!doctype\s+html|<html\b|<head\b|<body\b)/i.test(s) || /<\/html>\s*$/i.test(s);
+  };
+  const robotsHtmlFallback = robotsStatus === 200 && isHtmlFallback(robotsTxt);
+  const robotsHasDirectives = /(user-agent|allow|disallow|sitemap)\s*:/i.test(String(robotsTxt || ""));
   const blocksAiBlanket =
     /user-agent:\s*(\*|gptbot|claudebot|perplexitybot|googlebot)\s*[\r\n]+\s*disallow:\s*\/\s*$/im.test(robotsLower);
-  const robotsOk = robotsStatus === 200 && String(robotsTxt || "").trim().length >= 10 && !blocksAiBlanket;
+  const robotsOk =
+    robotsStatus === 200 &&
+    String(robotsTxt || "").trim().length >= 10 &&
+    !robotsHtmlFallback &&
+    robotsHasDirectives &&
+    !blocksAiBlanket;
   const sitemapOk =
     sitemapStatus === 200 && (/<urlset\b/i.test(String(sitemapXml || "")) || /<sitemapindex\b/i.test(String(sitemapXml || "")));
-  const llmsOk = llmsStatus === 200 && String(llmsTxt || "").trim().length >= 40;
+  const llmsHtmlFallback = llmsStatus === 200 && isHtmlFallback(llmsTxt);
+  const llmsOk = llmsStatus === 200 && String(llmsTxt || "").trim().length >= 40 && !llmsHtmlFallback;
   const isHttps = String(origin || "").startsWith("https://");
   const hasSecHdr = Boolean(hdrs["strict-transport-security"] || hdrs["x-content-type-options"]);
 
@@ -108,9 +120,9 @@ export function analyzeSiteArtifacts({
     { id: "canonical_url", label: "Canonical <link>", pass: hasCanonical, detail: hasCanonical ? "Present" : "Missing canonical" },
     { id: "open_graph", label: "OpenGraph (og:title & og:image)", pass: hasOgTitle && hasOgImage, detail: hasOgTitle && hasOgImage ? "Complete" : "Missing og:title or og:image" },
     { id: "json_ld_schema", label: "Schema.org JSON-LD", pass: hasJsonLd, detail: hasJsonLd ? "Present" : "Missing JSON-LD" },
-    { id: "robots_ai_crawlers", label: "robots.txt Allows Google & AI Bots", pass: robotsOk, detail: robotsOk ? "Valid & open" : (blocksAiBlanket ? "Blanket Disallow detected" : `HTTP ${robotsStatus || 0}`) },
+    { id: "robots_ai_crawlers", label: "robots.txt Allows Google & AI Bots", pass: robotsOk, detail: robotsOk ? "Valid & open" : (robotsHtmlFallback ? "Soft-200 HTML SPA fallback (not robots.txt)" : (blocksAiBlanket ? "Blanket Disallow detected" : `HTTP ${robotsStatus || 0}`)) },
     { id: "sitemap_xml", label: "Valid /sitemap.xml", pass: sitemapOk, detail: sitemapOk ? "Valid XML" : `HTTP ${sitemapStatus || 0}` },
-    { id: "llms_txt", label: "AI-Search /llms.txt", pass: llmsOk, detail: llmsOk ? "Present (>= 40 chars)" : `HTTP ${llmsStatus || 0}` },
+    { id: "llms_txt", label: "AI-Search /llms.txt", pass: llmsOk, detail: llmsOk ? "Present (>= 40 chars)" : (llmsHtmlFallback ? "Soft-200 HTML SPA fallback (missing Markdown /llms.txt)" : `HTTP ${llmsStatus || 0}`) },
   ];
 
   const passedCount = checks.filter((c) => c.pass).length;
@@ -173,25 +185,53 @@ export async function runLiveSiteAudit(rawUrl, { fetchImpl = fetch, timeoutMs = 
     return { status: 0, headers: {}, text: "", error: "Too many redirects (>3)." };
   }
 
-  const p = new URL(target.url).pathname || "/";
-  const subpathDir = p === "/" ? "" : (p.endsWith("/") ? p.slice(0, -1) : p.replace(/\/[^/]*$/, ""));
+  const isHtmlSoftFallback = (t) => {
+    const s = String(t || "").trim();
+    return /^(<!doctype\s+html|<html\b|<head\b|<body\b)/i.test(s) || /<\/html>\s*$/i.test(s);
+  };
+  const robotsValidator = (t) =>
+    String(t || "").trim().length >= 10 &&
+    !isHtmlSoftFallback(t) &&
+    /(user-agent|allow|disallow|sitemap)\s*:/i.test(String(t || ""));
+  const llmsValidator = (t) => String(t || "").trim().length >= 40 && !isHtmlSoftFallback(t);
+  const sitemapValidator = (t) => /<(urlset|sitemapindex)\b/i.test(String(t || ""));
+
+  const pathname = new URL(target.url).pathname || "/";
+  const segMatch = pathname.match(/^\/([^/]+)/);
+  const firstSegment = segMatch ? `/${segMatch[1]}` : "";
+  const isKnownProjectHost = /(^|\.)(github\.io|gitlab\.io|bitbucket\.io)$/i.test(target.hostname);
+
+  const [home, originRobots] = await Promise.all([
+    pullText(target.url, 200000),
+    pullText(`${target.origin}/robots.txt`, 24000),
+  ]);
+
+  let robots = originRobots;
+  if (firstSegment && isKnownProjectHost && !(robots.status === 200 && robotsValidator(robots.text))) {
+    const subRobots = await pullText(`${target.origin}${firstSegment}/robots.txt`, 24000);
+    if (subRobots.status === 200 && robotsValidator(subRobots.text)) robots = subRobots;
+  }
+
+  const escapedPrefix = `${target.origin}${firstSegment}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const sitemapPointsToSegment =
+    Boolean(firstSegment) &&
+    new RegExp(`^\\s*sitemap:\\s*${escapedPrefix}(?:/|\\s|$)`, "im").test(String(robots.text || ""));
+  const allowSubpathFallback = Boolean(firstSegment && (isKnownProjectHost || sitemapPointsToSegment));
 
   async function pullArtifact(fileName, maxLen, validator) {
     const primary = await pullText(`${target.origin}/${fileName}`, maxLen);
-    if (!subpathDir) return primary;
+    if (!allowSubpathFallback) return primary;
     const primaryOk = primary.status === 200 && (!validator || validator(primary.text));
     if (primaryOk) return primary;
-    const sub = await pullText(`${target.origin}${subpathDir}/${fileName}`, maxLen);
+    const sub = await pullText(`${target.origin}${firstSegment}/${fileName}`, maxLen);
     const subOk = sub.status === 200 && (!validator || validator(sub.text));
-    if (subOk || (primary.status !== 200 && sub.status === 200)) return sub;
+    if (subOk) return sub;
     return primary;
   }
 
-  const [home, robots, sitemap, llms] = await Promise.all([
-    pullText(target.url, 200000),
-    pullArtifact("robots.txt", 24000, (t) => String(t || "").trim().length >= 10),
-    pullArtifact("sitemap.xml", 48000, (t) => /<(urlset|sitemapindex)\b/i.test(String(t || ""))),
-    pullArtifact("llms.txt", 24000, (t) => String(t || "").trim().length >= 40),
+  const [sitemap, llms] = await Promise.all([
+    pullArtifact("sitemap.xml", 48000, sitemapValidator),
+    pullArtifact("llms.txt", 24000, llmsValidator),
   ]);
 
   if (home.blockedRedirect) return { ok: false, error: home.error };

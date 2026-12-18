@@ -68,3 +68,50 @@ test("runLiveSiteAudit resolves project subpath sitemaps and /llms.txt when root
   assert.equal(r.score, 100);
   assert.equal(r.grade, "A");
 });
+
+test("rejects SPA Soft-200 HTML fallbacks on /llms.txt & /robots.txt and resolves deep GitHub Pages URLs to first segment", async () => {
+  const spaShell =
+    "<!DOCTYPE html><html><head><title>App SPA Shell Fallback</title></head><body><h1>SPA Shell Page Content</h1></body></html>";
+  const rSpa = analyzeSiteArtifacts({
+    origin: "https://spa.example.com",
+    hostname: "spa.example.com",
+    homeHtml:
+      '<!doctype html><html><head><title>SPA Storefront Demo Website Title</title><meta name="description" content="A long enough description for testing technical SEO & AI Search readiness signals on SPA apps."><link rel="canonical" href="https://spa.example.com/"><meta property="og:title" content="SPA"><meta property="og:image" content="https://spa.example.com/og.png"><script type="application/ld+json">{}</script></head><body><h1>SPA</h1></body></html>',
+    homeHeaders: { "strict-transport-security": "max-age=31536000" },
+    homeStatus: 200,
+    robotsTxt: spaShell,
+    robotsStatus: 200,
+    sitemapXml: "<urlset><url><loc>https://spa.example.com/</loc></url></urlset>",
+    sitemapStatus: 200,
+    llmsTxt: spaShell,
+    llmsStatus: 200,
+  });
+  const robotsChk = rSpa.checks.find((c) => c.id === "robots_ai_crawlers");
+  const llmsChk = rSpa.checks.find((c) => c.id === "llms_txt");
+  assert.equal(robotsChk.pass, false);
+  assert.match(robotsChk.detail, /HTML/i);
+  assert.equal(llmsChk.pass, false);
+  assert.match(llmsChk.detail, /HTML/i);
+  assert.equal(rSpa.score, 80);
+
+  const deepHtml =
+    '<!doctype html><html><head><title>Project Deep Docs Guide Title Here</title><meta name="description" content="Detailed technical documentation page under a GitHub Pages subpath deployment root."><link rel="canonical" href="https://example.github.io/my-repo/docs/guide.html"><meta property="og:title" content="Guide"><meta property="og:image" content="https://example.github.io/my-repo/og.png"><script type="application/ld+json">{}</script></head><body><h1>Guide</h1></body></html>';
+  const probedUrls = [];
+  const fakeDeepFetch = async (url) => {
+    probedUrls.push(url);
+    const mk = (status, body) => ({
+      status,
+      headers: { get: () => null, forEach: (cb) => cb("max-age=31536000", "strict-transport-security") },
+      text: async () => body,
+    });
+    if (url === "https://example.github.io/my-repo/docs/guide.html") return mk(200, deepHtml);
+    if (url === "https://example.github.io/robots.txt") return mk(200, "User-agent: *\nAllow: /\n");
+    if (url === "https://example.github.io/my-repo/sitemap.xml") return mk(200, "<urlset></urlset>");
+    if (url === "https://example.github.io/my-repo/llms.txt") return mk(200, "# My Repo\n\n> Canonical project-root llms.txt index on GitHub Pages.\n");
+    return mk(404, "Not found");
+  };
+  const rDeep = await runLiveSiteAudit("https://example.github.io/my-repo/docs/guide.html", { fetchImpl: fakeDeepFetch });
+  assert.equal(rDeep.score, 100);
+  assert.equal(probedUrls.includes("https://example.github.io/my-repo/docs/llms.txt"), false);
+  assert.equal(probedUrls.includes("https://example.github.io/my-repo/llms.txt"), true);
+});
