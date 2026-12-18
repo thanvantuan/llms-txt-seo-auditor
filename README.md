@@ -20,6 +20,13 @@ npx github:thanvantuan/llms-txt-seo-auditor example.com
 
 ## Remote MCP Server (`6` Stateless Tools — Cursor / Claude Desktop / Windsurf)
 
+[![vn-seller-nd117-xml-mcp MCP server](https://glama.ai/mcp/servers/thanvantuan/llms-txt-seo-auditor/badges/score.svg)](https://glama.ai/mcp/servers/thanvantuan/llms-txt-seo-auditor)
+
+### Try Online on Glama & MCP Inspector
+
+- Browse our 6 verified tools & endpoint uptime score on [Glama MCP Server Directory](https://glama.ai/mcp/servers/thanvantuan/llms-txt-seo-auditor) and [Glama Connector Registry](https://glama.ai/mcp/connectors/io.github.thanvantuan/vn-seller-nd117-xml-mcp)
+- Test tools live without local setup using [MCP Inspector](https://glama.ai/mcp/inspector) (`https://radar-day-gia.radardaygia.workers.dev/mcp`)
+
 Connect directly to the zero-install stateless Streamable HTTP MCP endpoint:
 
 ```json
