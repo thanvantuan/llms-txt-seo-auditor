@@ -114,6 +114,9 @@ Install the bundled `ai-seo-llms-txt-audit` Agent Skill and Streamable HTTP MCP 
 # Agent Skills CLI
 npx skills add thanvantuan/llms-txt-seo-auditor
 
+# Gemini CLI Extension
+gemini extensions install https://github.com/thanvantuan/llms-txt-seo-auditor
+
 # Claude Code / Remote HTTP MCP
 claude mcp add --transport http ai-seo-auditor https://radar-day-gia.radardaygia.workers.dev/mcp
 ```
