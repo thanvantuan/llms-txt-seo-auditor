@@ -69,6 +69,8 @@ export function analyzeSiteArtifacts({
   llmsTxt = "",
   llmsStatus = 0,
   llmsHeaders = {},
+  discoveredUrls = [],
+  sitemapTotalUrls = 0,
 } = {}) {
   const html = String(homeHtml || "");
   const normalizeHeaders = (hdrIn) => {
@@ -82,6 +84,12 @@ export function analyzeSiteArtifacts({
   const rHdrs = normalizeHeaders(robotsHeaders);
   const lHdrs = normalizeHeaders(llmsHeaders);
   const isHtmlContentType = (h) => /^\s*(text\/html|application\/xhtml\+xml)\b/i.test(String(h["content-type"] || ""));
+
+  const wafChallenge =
+    (homeStatus === 403 || homeStatus === 429 || homeStatus === 503) &&
+    (Boolean(hdrs["cf-mitigated"]) ||
+      /just a moment|attention required|verify you are human|cloudflare|enable javascript and cookies|bot challenge|access denied/i.test(html) ||
+      homeStatus === 403);
 
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const titleText = titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim() : "";
@@ -124,10 +132,23 @@ export function analyzeSiteArtifacts({
   const hasSecHdr = Boolean(hdrs["strict-transport-security"] || hdrs["x-content-type-options"]);
 
   const checks = [
-    { id: "https_security", label: "HTTPS & Security Headers", pass: homeStatus >= 200 && homeStatus < 400 && isHttps && hasSecHdr, detail: isHttps ? (hasSecHdr ? `HTTPS (${homeStatus}) + security header` : `HTTPS (${homeStatus}), missing HSTS/X-Content-Type-Options`) : "Not HTTPS or failed" },
-    { id: "title_tag", label: "<title> Tag (20–70 chars)", pass: titleText.length >= 20 && titleText.length <= 70, detail: titleText ? `${titleText.length} chars` : "Missing <title>" },
-    { id: "meta_description", label: "Meta Description (60–170 chars)", pass: descText.length >= 60 && descText.length <= 170, detail: descText ? `${descText.length} chars` : "Missing meta description" },
-    { id: "h1_heading", label: "Primary <h1> Heading (1–2)", pass: h1Matches.length >= 1 && h1Matches.length <= 2, detail: `Found ${h1Matches.length} <h1>` },
+    {
+      id: "https_security",
+      label: "HTTPS & Security Headers",
+      pass: homeStatus >= 200 && homeStatus < 400 && isHttps && hasSecHdr,
+      detail: wafChallenge
+        ? isHttps
+          ? `HTTPS (${homeStatus}), WAF/bot challenge blocks automated AI & SEO crawlers`
+          : "Not HTTPS or failed"
+        : isHttps
+          ? hasSecHdr
+            ? `HTTPS (${homeStatus}) + security header`
+            : `HTTPS (${homeStatus}), missing HSTS/X-Content-Type-Options`
+          : "Not HTTPS or failed",
+    },
+    { id: "title_tag", label: "<title> Tag (20–70 chars)", pass: !wafChallenge && titleText.length >= 20 && titleText.length <= 70, detail: wafChallenge ? `Blocked by HTTP ${homeStatus} WAF challenge page` : titleText ? `${titleText.length} chars` : "Missing <title>" },
+    { id: "meta_description", label: "Meta Description (60–170 chars)", pass: !wafChallenge && descText.length >= 60 && descText.length <= 170, detail: wafChallenge ? `Blocked by HTTP ${homeStatus} WAF challenge page` : descText ? `${descText.length} chars` : "Missing meta description" },
+    { id: "h1_heading", label: "Primary <h1> Heading (1–2)", pass: !wafChallenge && h1Matches.length >= 1 && h1Matches.length <= 2, detail: wafChallenge ? `Blocked by HTTP ${homeStatus} WAF challenge page` : `Found ${h1Matches.length} <h1>` },
     { id: "canonical_url", label: "Canonical <link>", pass: hasCanonical, detail: hasCanonical ? "Present" : "Missing canonical" },
     { id: "open_graph", label: "OpenGraph (og:title & og:image)", pass: hasOgTitle && hasOgImage, detail: hasOgTitle && hasOgImage ? "Complete" : "Missing og:title or og:image" },
     { id: "json_ld_schema", label: "Schema.org JSON-LD", pass: hasJsonLd, detail: hasJsonLd ? "Present" : "Missing JSON-LD" },
@@ -142,13 +163,60 @@ export function analyzeSiteArtifacts({
   const siteLabel = titleText || h1Text || hostname;
   const siteDesc = descText || `Official website of ${siteLabel} at ${origin}.`;
 
+  const inlineXmlLocs =
+    /<urlset\b/i.test(String(sitemapXml || ""))
+      ? [...String(sitemapXml || "").matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].replace(/&amp;/g, "&").trim())
+      : [];
+  const rawDiscovered = Array.isArray(discoveredUrls) && discoveredUrls.length ? discoveredUrls : inlineXmlLocs;
+  const sitemapUrls = [];
+  const seenUrls = new Set();
+  for (const rawItem of rawDiscovered) {
+    const uStr = String(rawItem || "").trim();
+    if (!/^https?:\/\//i.test(uStr) || /\.(xml|gz)(\?|$)/i.test(uStr) || seenUrls.has(uStr)) continue;
+    seenUrls.add(uStr);
+    sitemapUrls.push(uStr);
+    if (sitemapUrls.length >= 25) break;
+  }
+  const totalCatalogUrls = Math.max(Number(sitemapTotalUrls || 0), sitemapUrls.length);
+
+  const labelFromUrl = (uStr) => {
+    try {
+      const parsed = new URL(uStr);
+      const segs = parsed.pathname.split("/").filter(Boolean);
+      if (!segs.length) return "Home";
+      const last = decodeURIComponent(segs[segs.length - 1]).replace(/\.(html?|php|aspx?)$/i, "");
+      const clean = last.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+      return clean ? clean.replace(/\b\w/g, (c) => c.toUpperCase()) : "Page";
+    } catch {
+      return "Page";
+    }
+  };
+  const llmsLines = sitemapUrls.length
+    ? sitemapUrls.slice(0, 5).map((uStr) => `- [${labelFromUrl(uStr)}](${uStr})`)
+    : [`- [Home](${origin}/)`, `- [Sitemap](${origin}/sitemap.xml)`];
+
   const previewFixes = {
-    llmsTxt: `# ${siteLabel}\n\n> ${siteDesc}\n\n## Core URLs\n- Home: ${origin}/\n- Sitemap: ${origin}/sitemap.xml\n`,
+    llmsTxt: `# ${siteLabel}\n\n> ${siteDesc}\n\n## Core URLs\n${llmsLines.join("\n")}\n`,
     robotsTxt: `User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`,
     jsonLd: JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: siteLabel, url: `${origin}/`, description: siteDesc }, null, 2),
   };
 
-  return { ok: true, hostname, origin, homeStatus, score, grade, passedCount, failedCount: checks.length - passedCount, siteTitle: titleText, checks, previewFixes };
+  return {
+    ok: true,
+    hostname,
+    origin,
+    homeStatus,
+    wafChallenge,
+    score,
+    grade,
+    passedCount,
+    failedCount: checks.length - passedCount,
+    siteTitle: wafChallenge ? "" : titleText,
+    sitemapUrls,
+    sitemapTotalUrls: totalCatalogUrls,
+    checks,
+    previewFixes,
+  };
 }
 
 export async function runLiveSiteAudit(rawUrl, { fetchImpl = fetch, timeoutMs = 5500 } = {}) {
@@ -250,6 +318,38 @@ export async function runLiveSiteAudit(rawUrl, { fetchImpl = fetch, timeoutMs = 
     pullArtifact("llms.txt", 24000, llmsValidator),
   ]);
 
+  const extractXmlLocs = (xml) =>
+    [...String(xml || "").matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].replace(/&amp;/g, "&").trim());
+  let discoveredUrls = [];
+  let sitemapTotalUrls = 0;
+  if (sitemap.status === 200 && sitemapValidator(sitemap.text)) {
+    const locs = extractXmlLocs(sitemap.text);
+    if (/<sitemapindex\b/i.test(sitemap.text)) {
+      const bareHost = target.hostname.replace(/^www\./i, "").toLowerCase();
+      const sameHostChild = locs.find((locUrl) => {
+        try {
+          const h = new URL(locUrl).hostname.replace(/^www\./i, "").toLowerCase();
+          return h === bareHost && validatePublicAuditTarget(locUrl).ok;
+        } catch {
+          return false;
+        }
+      });
+      if (sameHostChild) {
+        const childRes = await pullText(sameHostChild, 48000);
+        if (childRes.status === 200 && /<urlset\b/i.test(childRes.text)) {
+          const childLocs = extractXmlLocs(childRes.text).filter((uStr) => !/\.(xml|gz)(\?|$)/i.test(uStr));
+          discoveredUrls = childLocs.slice(0, 25);
+          sitemapTotalUrls = childLocs.length;
+        }
+      }
+      if (!sitemapTotalUrls) sitemapTotalUrls = locs.length;
+    } else {
+      const pageLocs = locs.filter((uStr) => !/\.(xml|gz)(\?|$)/i.test(uStr));
+      discoveredUrls = pageLocs.slice(0, 25);
+      sitemapTotalUrls = pageLocs.length;
+    }
+  }
+
   if (home.blockedRedirect) return { ok: false, error: home.error };
   if (!home.status) return { ok: false, error: `Could not reach ${target.origin} (${home.error || "timeout"}).` };
 
@@ -267,5 +367,7 @@ export async function runLiveSiteAudit(rawUrl, { fetchImpl = fetch, timeoutMs = 
     llmsTxt: llms.text,
     llmsStatus: llms.status,
     llmsHeaders: llms.headers,
+    discoveredUrls,
+    sitemapTotalUrls,
   });
 }

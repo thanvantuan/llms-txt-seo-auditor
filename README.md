@@ -106,6 +106,18 @@ node bin/cli.mjs yourdomain.com --min-score 80
 9. **Valid `/sitemap.xml`** (`<urlset>` / `<sitemapindex>`)
 10. **AI-Search `/llms.txt`** Markdown directory readiness
 
+## 1-Click Agent Skill & Plugin Install
+
+Install the bundled `ai-seo-llms-txt-audit` Agent Skill and Streamable HTTP MCP server across GitHub Copilot CLI, Claude Code, Codex, and Cursor:
+
+```bash
+# Agent Skills CLI
+npx skills add thanvantuan/llms-txt-seo-auditor
+
+# Claude Code / Remote HTTP MCP
+claude mcp add --transport http ai-seo-auditor https://radar-day-gia.radardaygia.workers.dev/mcp
+```
+
 ## Run Tests
 
 ```bash

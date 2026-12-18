@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "llms-txt-seo-auditor",
+  "owner": {
+    "name": "thanvantuan",
+    "url": "https://github.com/thanvantuan"
+  },
+  "description": "Technical SEO and AI-Search (/llms.txt, JSON-LD, robots.txt) audit plugin and skills.",
+  "version": "1.2.0",
+  "plugins": [
+    {
+      "name": "llms-txt-seo-auditor",
+      "source": "./",
+      "description": "Audit and fix Technical SEO and AI-Search readiness (/llms.txt, robots.txt AI crawlers, Schema.org JSON-LD, sitemap.xml, SPA Soft-200 fallbacks).",
+      "version": "1.2.0",
+      "author": {
+        "name": "thanvantuan",
+        "url": "https://github.com/thanvantuan"
+      },
+      "homepage": "https://github.com/thanvantuan/llms-txt-seo-auditor",
+      "repository": "https://github.com/thanvantuan/llms-txt-seo-auditor",
+      "license": "MIT",
+      "category": "Development",
+      "tags": [
+        "llms-txt",
+        "seo-audit",
+        "json-ld",
+        "mcp"
+      ],
+      "strict": true
+    }
+  ]
+}

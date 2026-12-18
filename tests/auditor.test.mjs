@@ -168,3 +168,55 @@ test("rejects text/html Content-Type and plain-text 404 sentences without /llms.
   });
   assert.equal(rValid.score, 100);
 });
+
+test("detects HTTP 403 WAF challenge and extracts child sitemap URLs from sitemapindex", async () => {
+  const waf = analyzeSiteArtifacts({
+    origin: "https://blocked.example.com",
+    hostname: "blocked.example.com",
+    homeHtml: "<!doctype html><html><head><title>Just a moment...</title></head><body><h1>Just a moment</h1></body></html>",
+    homeHeaders: { "cf-mitigated": "challenge" },
+    homeStatus: 403,
+    robotsStatus: 403,
+    sitemapStatus: 403,
+    llmsStatus: 403,
+  });
+  assert.equal(waf.wafChallenge, true);
+  assert.equal(waf.score, 0);
+  const h1Chk = waf.checks.find((c) => c.id === "h1_heading");
+  const httpsChk = waf.checks.find((c) => c.id === "https_security");
+  assert.equal(h1Chk.pass, false);
+  assert.match(h1Chk.detail, /WAF challenge/i);
+  assert.equal(httpsChk.pass, false);
+  assert.match(httpsChk.detail, /WAF\/bot challenge/i);
+
+  const shopHtml =
+    '<!doctype html><html><head><title>Vintage Storefront Collection</title><meta name="description" content="Curated vintage jackets, scarves, and accessories shipped worldwide from Morocco."><link rel="canonical" href="https://vintage.example.com/"><meta property="og:title" content="Vintage"><meta property="og:image" content="https://vintage.example.com/og.png"><script type="application/ld+json">{}</script></head><body><h1>Vintage Storefront</h1></body></html>';
+  const fakeFetch = async (url) => {
+    const mk = (status, body) => ({
+      status,
+      headers: { get: () => null, forEach: (cb) => cb("max-age=31536000", "strict-transport-security") },
+      text: async () => body,
+    });
+    if (url === "https://vintage.example.com/") return mk(200, shopHtml);
+    if (url === "https://vintage.example.com/robots.txt") return mk(200, "User-agent: *\nAllow: /\n");
+    if (url === "https://vintage.example.com/sitemap.xml") {
+      return mk(200, '<?xml version="1.0"?><sitemapindex><sitemap><loc>https://www.vintage.example.com/sitemaps/products-1.xml</loc></sitemap></sitemapindex>');
+    }
+    if (url === "https://www.vintage.example.com/sitemaps/products-1.xml") {
+      return mk(
+        200,
+        '<urlset><url><loc>https://vintage.example.com/products/leather-jacket</loc></url><url><loc>https://vintage.example.com/collections/scarves</loc></url></urlset>'
+      );
+    }
+    return mk(404, "Not found");
+  };
+  const rIdx = await runLiveSiteAudit("https://vintage.example.com", { fetchImpl: fakeFetch });
+  assert.equal(rIdx.ok, true);
+  assert.equal(rIdx.wafChallenge, false);
+  assert.deepEqual(rIdx.sitemapUrls, [
+    "https://vintage.example.com/products/leather-jacket",
+    "https://vintage.example.com/collections/scarves",
+  ]);
+  assert.equal(rIdx.sitemapTotalUrls, 2);
+  assert.match(rIdx.previewFixes.llmsTxt, /\[Leather Jacket\]\(https:\/\/vintage\.example\.com\/products\/leather-jacket\)/);
+});
