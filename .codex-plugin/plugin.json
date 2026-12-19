@@ -2,6 +2,8 @@
   "name": "llms-txt-seo-auditor",
   "version": "1.2.0",
   "description": "Audit and fix Technical SEO and AI-Search readiness (/llms.txt, robots.txt AI crawlers, Schema.org JSON-LD, sitemap.xml, SPA Soft-200 fallbacks).",
+  "repository": "https://github.com/thanvantuan/llms-txt-seo-auditor",
+  "license": "MIT",
   "author": {
     "name": "thanvantuan",
     "url": "https://github.com/thanvantuan"
@@ -15,6 +17,7 @@
     "category": "Developer Tools",
     "capabilities": ["Read"],
     "websiteURL": "https://github.com/thanvantuan/llms-txt-seo-auditor",
+    "composerIcon": "./assets/mcp-logo-400.png",
     "logo": "./assets/mcp-logo-400.png"
   }
 }
