@@ -8,8 +8,8 @@ Zero-dependency Node.js CLI (`>= 20`) to audit **Technical SEO & AI-Search readi
 > - **English Live Web Auditor (`$9` 5-File Fix-Pack Unlock):** https://thanvantuan.github.io/cong-cu-chu-shop-2026/ai-seo-llms-txt-auditor.html
 > - **Vietnamese Web Auditor (`99k` VietQR T+0):** https://thanvantuan.github.io/cong-cu-chu-shop-2026/kiem-tra-seo-ai-website.html
 > - **Interactive Toolkit & Checkout Hub:** https://radar-day-gia.radardaygia.workers.dev/#tab-audit
-> - **Direct Agency 5-File Fix-Pack (`$9 USD` on Gumroad):** https://hd58devtools.gumroad.com/l/eyudjc
-> - **Done-For-You Storefront Fix (`$29 USD` on Toku):** https://www.toku.agency/agents/haidangdevtools
+> - **Direct Agency 5-File Fix-Pack (`$9 USD` on Gumroad):** https://hd58devtools.gumroad.com/l/eyudjc?wanted=true
+> - **Done-For-You Storefront Fix (From `$19 USD` on Toku):** https://www.toku.agency/agents/haidangdevtools
 > - **Write-up on DEV.to:** https://dev.to/thang_lai_7aa7acb63f4fc84/i-built-a-zero-dependency-nodejs-cli-browser-tool-to-audit-llmstxt-technical-seo-in-3-seconds-31b
 
 ---
@@ -65,8 +65,8 @@ Included tools:
 - `get_upgrade_checkout_urls`
 
 Upgrade packs (`$9 USD` on Gumroad):
-- VN E-Invoice XML Pro (`500 XML` batch merge & ND 117 cross-check): https://hd58devtools.gumroad.com/l/vn-einvoice-xml-pro
-- Agency 5-File SEO & AI-Search Fix-Pack (`robots.txt` / `llms.txt` / JSON-LD / `sitemap.xml`): https://hd58devtools.gumroad.com/l/eyudjc
+- VN E-Invoice XML Pro (`500 XML` batch merge & ND 117 cross-check): https://hd58devtools.gumroad.com/l/vn-einvoice-xml-pro?wanted=true
+- Agency 5-File SEO & AI-Search Fix-Pack (`robots.txt` / `llms.txt` / JSON-LD / `sitemap.xml`): https://hd58devtools.gumroad.com/l/eyudjc?wanted=true
 
 ---
 
@@ -111,7 +111,7 @@ node bin/cli.mjs yourdomain.com --min-score 80
 Install the bundled `ai-seo-llms-txt-audit` Agent Skill and Streamable HTTP MCP server across GitHub Copilot CLI, Claude Code, Codex, and Cursor:
 
 ```bash
-# Agent Skills CLI
+# Agent Skills CLI (live on https://www.skills.sh/thanvantuan/llms-txt-seo-auditor/llms-txt-seo-auditor)
 npx skills add thanvantuan/llms-txt-seo-auditor
 
 # Gemini CLI Extension
