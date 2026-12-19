@@ -244,9 +244,11 @@ test("MCP_TOOLS and handleMcpRequest support initialize, tools/list, and tools/c
     jsonrpc: "2.0",
     id: 3,
     method: "tools/call",
-    params: { name: "get_upgrade_checkout_urls", arguments: {} },
+    params: { name: "get_upgrade_checkout_urls", arguments: { domain: "myshop.example" } },
   });
   assert.match(urlsRes.result.content[0].text, /wanted=true/);
+  assert.match(urlsRes.result.content[0].text, /\/api\/x402\/seo-fix-pack\?url=myshop\.example/);
+  assert.match(urlsRes.result.content[0].text, /\/openapi\.json/);
 
   const fixRes = await handleMcpRequest({
     jsonrpc: "2.0",

@@ -11,7 +11,26 @@ export const UPGRADE_CHECKOUT_URLS = {
   doneForYouFromUsd19: "https://www.toku.agency/agents/haidangdevtools",
   liveWebAuditor: "https://radar-day-gia.radardaygia.workers.dev/#tab-audit",
   remoteMcpEndpoint: "https://radar-day-gia.radardaygia.workers.dev/mcp",
+  x402InstantAgentApis: {
+    note: "Autonomous AI agents with Base USDC (eip155:8453) can pay directly over HTTP 402 (x402 v2) without a credit card or API key.",
+    seoFixPackUsdc010: "https://radar-day-gia.radardaygia.workers.dev/api/x402/seo-fix-pack?url=https://example.com",
+    breakEvenLadderUsdc005: "https://radar-day-gia.radardaygia.workers.dev/api/x402/ecommerce-break-even?cost_vnd=150000&fee_pct=14.5&target_margin_pct=15",
+    openapiSpec: "https://radar-day-gia.radardaygia.workers.dev/openapi.json",
+  },
 };
+
+export function buildUpgradeUrlsForDomain(domain = "") {
+  const clean = String(domain || "").trim().slice(0, 200);
+  if (!clean) return UPGRADE_CHECKOUT_URLS;
+  return {
+    ...UPGRADE_CHECKOUT_URLS,
+    liveWebAuditor: `https://radar-day-gia.radardaygia.workers.dev/?url=${encodeURIComponent(clean)}`,
+    x402InstantAgentApis: {
+      ...UPGRADE_CHECKOUT_URLS.x402InstantAgentApis,
+      seoFixPackUsdc010: `https://radar-day-gia.radardaygia.workers.dev/api/x402/seo-fix-pack?url=${encodeURIComponent(clean)}`,
+    },
+  };
+}
 
 export const MCP_TOOLS = [
   {
@@ -63,10 +82,15 @@ export const MCP_TOOLS = [
   {
     name: "get_upgrade_checkout_urls",
     description:
-      "Return 1-step checkout URLs for the $9 USD 5-File Fix-Pack, $9 USD Batch 500 XML & CSV Pro, and $19+ 24h done-for-you agent audits.",
+      "Return 1-step checkout URLs for the $9 USD 5-File Fix-Pack, $9 USD Batch 500 XML & CSV Pro, $19+ 24h done-for-you agent audits, and instant x402 Base USDC APIs ($0.10 SEO Fix-Pack, $0.05 Break-Even).",
     inputSchema: {
       type: "object",
-      properties: {},
+      properties: {
+        domain: {
+          type: "string",
+          description: "Optional target domain or URL to pre-fill the $0.10 USDC x402 Fix-Pack and web auditor URLs",
+        },
+      },
     },
     annotations: {
       readOnlyHint: true,
@@ -186,12 +210,13 @@ export async function handleMcpRequest(msg, { auditImpl = runLiveSiteAudit } = {
     const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
 
     if (name === "get_upgrade_checkout_urls") {
+      const urls = buildUpgradeUrlsForDomain(args.domain);
       return {
         jsonrpc: "2.0",
         id: msg.id ?? null,
         result: {
-          content: [{ type: "text", text: JSON.stringify(UPGRADE_CHECKOUT_URLS, null, 2) }],
-          structuredContent: UPGRADE_CHECKOUT_URLS,
+          content: [{ type: "text", text: JSON.stringify(urls, null, 2) }],
+          structuredContent: urls,
         },
       };
     }

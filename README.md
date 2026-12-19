@@ -64,9 +64,10 @@ Included tools:
 - `check_einvoice_xml_summary`
 - `get_upgrade_checkout_urls`
 
-Upgrade packs (`$9 USD` on Gumroad):
+Upgrade packs (`$9 USD` on Gumroad or instant `$0.10 USDC` Base `x402` API):
 - VN E-Invoice XML Pro (`500 XML` batch merge & ND 117 cross-check): https://hd58devtools.gumroad.com/l/vn-einvoice-xml-pro?wanted=true
 - Agency 5-File SEO & AI-Search Fix-Pack (`robots.txt` / `llms.txt` / JSON-LD / `sitemap.xml`): https://hd58devtools.gumroad.com/l/eyudjc?wanted=true
+- Instant Autonomous Agent API (`x402 v2`, `$0.10 USDC` Base `eip155:8453`, no API key): `https://radar-day-gia.radardaygia.workers.dev/api/x402/seo-fix-pack?url=https://example.com` ([OpenAPI 3.1 Spec](https://radar-day-gia.radardaygia.workers.dev/openapi.json) | [Free Sample](https://radar-day-gia.radardaygia.workers.dev/api/x402/sample))
 
 ### Run Locally via Stdio MCP or Docker (Zero Dependencies)
 
