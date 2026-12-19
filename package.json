@@ -4,10 +4,12 @@
   "description": "Zero-dependency CLI to audit Technical SEO & AI-Search readiness (llms.txt, Schema JSON-LD, RFC 9309 robots.txt, sitemap.xml) for any public domain.",
   "type": "module",
   "bin": {
-    "llms-seo-audit": "./bin/cli.mjs"
+    "llms-seo-audit": "./bin/cli.mjs",
+    "llms-seo-mcp": "./bin/mcp.mjs"
   },
   "scripts": {
-    "test": "node --test tests/auditor.test.mjs"
+    "test": "node --test tests/auditor.test.mjs",
+    "mcp:stdio": "node ./bin/mcp.mjs"
   },
   "keywords": [
     "llms-txt",

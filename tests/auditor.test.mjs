@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validatePublicAuditTarget, analyzeSiteArtifacts, runLiveSiteAudit } from "../src/auditor.mjs";
+import { MCP_TOOLS, handleMcpRequest } from "../src/mcp-server.mjs";
 
 test("validatePublicAuditTarget rejects private ranges and allows public domains", () => {
   assert.equal(validatePublicAuditTarget("127.0.0.1").ok, false);
@@ -219,4 +220,52 @@ test("detects HTTP 403 WAF challenge and extracts child sitemap URLs from sitema
   ]);
   assert.equal(rIdx.sitemapTotalUrls, 2);
   assert.match(rIdx.previewFixes.llmsTxt, /\[Leather Jacket\]\(https:\/\/vintage\.example\.com\/products\/leather-jacket\)/);
+
+  const ddWaf = analyzeSiteArtifacts({
+    origin: "https://dd.example.com",
+    hostname: "dd.example.com",
+    homeHtml: "<html><body>Blocked</body></html>",
+    homeHeaders: { "x-datadome": "protected" },
+    homeStatus: 429,
+  });
+  assert.equal(ddWaf.wafChallenge, true);
+});
+
+test("MCP_TOOLS and handleMcpRequest support initialize, tools/list, and tools/call", async () => {
+  assert.ok(Array.isArray(MCP_TOOLS) && MCP_TOOLS.length >= 3);
+  const initRes = await handleMcpRequest({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
+  assert.equal(initRes.result.protocolVersion, "2024-11-05");
+  assert.equal(initRes.result.serverInfo.name, "llms-txt-seo-auditor");
+
+  const listRes = await handleMcpRequest({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+  assert.equal(listRes.result.tools.length, MCP_TOOLS.length);
+
+  const urlsRes = await handleMcpRequest({
+    jsonrpc: "2.0",
+    id: 3,
+    method: "tools/call",
+    params: { name: "get_upgrade_checkout_urls", arguments: {} },
+  });
+  assert.match(urlsRes.result.content[0].text, /wanted=true/);
+
+  const fixRes = await handleMcpRequest({
+    jsonrpc: "2.0",
+    id: 4,
+    method: "tools/call",
+    params: { name: "generate_ai_search_fix_preview", arguments: { url: "https://store.example.com", siteTitle: "Demo Shop" } },
+  });
+  assert.equal(Boolean(fixRes.result.isError), false);
+  assert.match(fixRes.result.structuredContent.robotsTxt, /GPTBot/);
+  assert.match(fixRes.result.structuredContent.llmsTxt, /Demo Shop/);
+
+  const mockAuditRes = await handleMcpRequest(
+    {
+      jsonrpc: "2.0",
+      id: 5,
+      method: "tools/call",
+      params: { name: "audit_website_seo_ai", arguments: { url: "https://store.example.com" } },
+    },
+    { auditImpl: async () => ({ ok: true, hostname: "store.example.com", score: 85, grade: "B" }) }
+  );
+  assert.equal(mockAuditRes.result.structuredContent.score, 85);
 });

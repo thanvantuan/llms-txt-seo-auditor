@@ -87,8 +87,8 @@ export function analyzeSiteArtifacts({
 
   const wafChallenge =
     (homeStatus === 403 || homeStatus === 429 || homeStatus === 503) &&
-    (Boolean(hdrs["cf-mitigated"]) ||
-      /just a moment|attention required|verify you are human|cloudflare|enable javascript and cookies|bot challenge|access denied/i.test(html) ||
+    (Boolean(hdrs["cf-mitigated"] || hdrs["x-datadome"] || hdrs["x-sucuri-id"]) ||
+      /just a moment|attention required|verify you are human|\/cdn-cgi\/challenge-platform\/|enable javascript and cookies|bot challenge|access denied/i.test(html) ||
       homeStatus === 403);
 
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);

@@ -68,6 +68,26 @@ Upgrade packs (`$9 USD` on Gumroad):
 - VN E-Invoice XML Pro (`500 XML` batch merge & ND 117 cross-check): https://hd58devtools.gumroad.com/l/vn-einvoice-xml-pro?wanted=true
 - Agency 5-File SEO & AI-Search Fix-Pack (`robots.txt` / `llms.txt` / JSON-LD / `sitemap.xml`): https://hd58devtools.gumroad.com/l/eyudjc?wanted=true
 
+### Run Locally via Stdio MCP or Docker (Zero Dependencies)
+
+```json
+{
+  "mcpServers": {
+    "llms-txt-seo-auditor": {
+      "command": "npx",
+      "args": ["-y", "--package=github:thanvantuan/llms-txt-seo-auditor", "llms-seo-mcp"]
+    }
+  }
+}
+```
+
+Or with Docker:
+
+```bash
+docker build -t llms-txt-seo-auditor .
+docker run -i --rm llms-txt-seo-auditor
+```
+
 ---
 
 ## Quick Start / Chạy nhanh bằng Node.js
