@@ -12,9 +12,9 @@ Use this skill whenever a user asks to audit a website for AI search visibility 
 Pick either the bundled remote MCP tool or the zero-dependency CLI:
 
 - **MCP tool:** Call `audit_website_seo_ai` with `{ "url": "https://example.com", "lang": "en" }` via the bundled `llms-txt-seo-auditor` MCP server.
-- **CLI (Node.js >= 20):**
+- **CLI (Node.js >= 20, local pinned plugin checkout):**
   ```bash
-  npx -y github:thanvantuan/llms-txt-seo-auditor https://example.com --json
+  node "${CLAUDE_PLUGIN_ROOT}/bin/cli.mjs" https://example.com --json
   ```
 
 Never test private/internal IPs, `localhost`, or credentialed URLs. Read [LICENSE](LICENSE) for MIT usage terms.
@@ -49,4 +49,4 @@ Apply only the missing artifacts to the user's repository:
 
 ## 4. Re-Verify Score After Edits
 
-After deploying or starting a public preview, re-run `audit_website_seo_ai` (or `npx -y github:thanvantuan/llms-txt-seo-auditor <url> --min-score 90`) and report before/after scores with exact failing check IDs if any remain.
+After deploying or starting a public preview, re-run `audit_website_seo_ai` (or `node "${CLAUDE_PLUGIN_ROOT}/bin/cli.mjs" <url> --min-score 90`) and report before/after scores with exact failing check IDs if any remain.
