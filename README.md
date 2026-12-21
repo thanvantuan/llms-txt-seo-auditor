@@ -14,10 +14,10 @@ Zero-dependency Node.js CLI (`>= 20`) to audit **Technical SEO & AI-Search readi
 
 ---
 
-## Run Instantly Without Cloning (`npx`)
+## Run via Pinned Release Tag (`v1.2.0`)
 
 ```bash
-npx github:thanvantuan/llms-txt-seo-auditor example.com
+npx -y github:thanvantuan/llms-txt-seo-auditor#v1.2.0 example.com
 ```
 
 ## GitHub Actions CI/CD Quality Gate (`@v1`)
@@ -42,7 +42,7 @@ Fail or report builds whenever `/llms.txt`, `GPTBot`/`ClaudeBot` crawler rules, 
 ### Try Online on Glama & MCP Inspector
 
 - Browse our 6 verified tools & endpoint uptime score on [Glama MCP Server Directory](https://glama.ai/mcp/servers/thanvantuan/llms-txt-seo-auditor) and [Glama Connector Registry](https://glama.ai/mcp/connectors/io.github.thanvantuan/vn-seller-nd117-xml-mcp)
-- Test tools live without local setup using [MCP Inspector](https://glama.ai/mcp/inspector) (`https://radar-day-gia.radardaygia.workers.dev/mcp`)
+- Test tools live without local setup using [MCP Inspector](https://glama.ai/mcp/inspector) (`https://radar-day-gia.radardaygia.workers.dev/mcp/seo` for single-tool SEO audit, or `https://radar-day-gia.radardaygia.workers.dev/mcp` for the full 6-tool suite)
 
 Connect directly to the zero-install stateless Streamable HTTP MCP endpoint:
 
@@ -76,7 +76,7 @@ Upgrade packs (`$9 USD` on Gumroad or instant `$0.10 USDC` Base `x402` API):
   "mcpServers": {
     "llms-txt-seo-auditor": {
       "command": "npx",
-      "args": ["-y", "--package=github:thanvantuan/llms-txt-seo-auditor", "llms-seo-mcp"]
+      "args": ["-y", "--package=github:thanvantuan/llms-txt-seo-auditor#v1.2.0", "llms-seo-mcp"]
     }
   }
 }
@@ -138,8 +138,8 @@ npx skills add thanvantuan/llms-txt-seo-auditor
 # Gemini CLI Extension
 gemini extensions install https://github.com/thanvantuan/llms-txt-seo-auditor
 
-# Claude Code / Remote HTTP MCP
-claude mcp add --transport http ai-seo-auditor https://radar-day-gia.radardaygia.workers.dev/mcp
+# Claude Code / Scoped Single-Tool SEO HTTP MCP (matches .mcp.json)
+claude mcp add --transport http ai-seo-auditor https://radar-day-gia.radardaygia.workers.dev/mcp/seo
 ```
 
 ## Run Tests
